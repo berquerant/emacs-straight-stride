@@ -1,6 +1,6 @@
 module github.com/berquerant/emacs-straight-stride
 
-go 1.27.3
+go 1.27.5
 
 require (
 	github.com/expr-lang/expr v1.17.8
