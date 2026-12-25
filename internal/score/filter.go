@@ -12,7 +12,7 @@ type Filter struct {
 }
 
 func NewFilter(text string) (*Filter, error) {
-	p, err := expr.Compile(text, expr.AsBool())
+	p, err := expr.Compile(text, expr.Env(&Log{}), expr.AsBool())
 	if err != nil {
 		return nil, err
 	}

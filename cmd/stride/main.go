@@ -4,32 +4,44 @@ import (
 	"context"
 	"errors"
 	"os"
+	"os/signal"
 	"path/filepath"
 
-	"github.com/berquerant/emacs-straight-stride/pkg/emacs"
-	"github.com/berquerant/emacs-straight-stride/pkg/logx"
+	"github.com/berquerant/emacs-straight-stride/internal/emacs"
+	"github.com/berquerant/emacs-straight-stride/internal/logx"
 	"github.com/spf13/cobra"
 	"mvdan.cc/sh/v3/shell"
 )
 
-var rootCmd = &cobra.Command{
-	Use:   "stride",
-	Short: `Help manage updates for Emacs packages installed via straight.el`,
-	PersistentPreRunE: func(cmd *cobra.Command, _ []string) error {
-		debug, _ := cmd.Flags().GetBool("debug")
-		logx.Setup(os.Stderr, debug)
-		return nil
-	},
-	RunE: func(cmd *cobra.Command, _ []string) error {
-		return cmd.Help()
-	},
-}
+func newRootCmd() *cobra.Command {
+	rootCmd := &cobra.Command{
+		Use:   "stride",
+		Short: `Help manage updates for Emacs packages installed via straight.el`,
+		PersistentPreRunE: func(cmd *cobra.Command, _ []string) error {
+			debug, _ := cmd.Flags().GetBool("debug")
+			logx.Setup(os.Stderr, debug)
+			return nil
+		},
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			return cmd.Help()
+		},
+	}
 
-func init() {
 	rootCmd.PersistentFlags().Bool("debug", false, "enable debug log")
 	rootCmd.PersistentFlags().StringP("emacs", "e", "emacs", "emacs command")
 	rootCmd.PersistentFlags().StringP("init-el", "i", "", "init.el; default: $EMACSD/init.el")
 	rootCmd.PersistentFlags().StringP("emacsd", "d", "", "override $EMACSD")
+
+	rootCmd.AddCommand(
+		newCommitCmd(),
+		newGetCmd(),
+		newInfoCmd(),
+		newPruneCmd(),
+		newRollbackCmd(),
+		newScoreCmd(),
+		newUpdateCmd(),
+	)
+	return rootCmd
 }
 
 func defaultEmacsd(cmd *cobra.Command) string {
@@ -37,6 +49,13 @@ func defaultEmacsd(cmd *cobra.Command) string {
 		return emacsd
 	}
 	return os.Getenv("EMACSD")
+}
+
+func resolveInitEl(cmd *cobra.Command, emacsd string) string {
+	if initEl, _ := cmd.Flags().GetString("init-el"); initEl != "" {
+		return initEl
+	}
+	return filepath.Join(emacsd, "init.el")
 }
 
 func newEmacsClient(cmd *cobra.Command) (*emacs.Client, error) {
@@ -49,12 +68,16 @@ func newEmacsClient(cmd *cobra.Command) (*emacs.Client, error) {
 		return nil, errors.New("no emacs command")
 	}
 	emacsd := defaultEmacsd(cmd)
-	args = append(args, "--init-directory", emacsd, "--load", filepath.Join(emacsd, "init.el"))
+	initEl := resolveInitEl(cmd, emacsd)
+	args = append(args, "--init-directory", emacsd, "--load", initEl)
 	return emacs.NewClient(args[0], args[1:]...), nil
 }
 
 func main() {
-	if err := rootCmd.ExecuteContext(context.Background()); err != nil {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+
+	if err := newRootCmd().ExecuteContext(ctx); err != nil {
 		os.Exit(1)
 	}
 }

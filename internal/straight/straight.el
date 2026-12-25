@@ -1,6 +1,6 @@
 (require 'straight) ; https://github.com/radian-software/straight.el
 (require 's)
-(require 'cl)
+(require 'cl-lib)
 
 (defconst my-straight-profile-path (cdr (assoc straight-current-profile
                                                straight-profiles)))
@@ -65,4 +65,4 @@
 
 (defun my-straight-update (pkgs)
   (if pkgs (my-straight-update-packages pkgs)
-    (straight-pull-all)))
+    (my-straight-update-all)))

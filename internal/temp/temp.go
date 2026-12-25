@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 type Dir struct {
@@ -12,8 +13,9 @@ type Dir struct {
 }
 
 func NewDir(prefix string) (*Dir, error) {
-	path := filepath.Join(os.TempDir(), prefix)
-	if err := os.MkdirAll(path, 0755); err != nil {
+	pattern := strings.ReplaceAll(prefix, string(os.PathSeparator), "-") + "-*"
+	path, err := os.MkdirTemp("", pattern)
+	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create tempdir, prefix = %s", err, prefix)
 	}
 	return &Dir{

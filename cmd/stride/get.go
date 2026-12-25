@@ -5,13 +5,9 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/berquerant/emacs-straight-stride/pkg/straight"
+	"github.com/berquerant/emacs-straight-stride/internal/straight"
 	"github.com/spf13/cobra"
 )
-
-func init() {
-	rootCmd.AddCommand(getCmd)
-}
 
 func newStraight(cmd *cobra.Command) (*straight.Client, error) {
 	e, err := newEmacsClient(cmd)
@@ -31,21 +27,21 @@ func readInfo(cmd *cobra.Command) (*straight.Info, error) {
 	return s.ReadInfo(cmd.Context())
 }
 
-var getCmd = &cobra.Command{
-	Use:   "get",
-	Short: `Display resources`,
-	RunE: func(cmd *cobra.Command, _ []string) error {
-		info, err := readInfo(cmd)
-		if err != nil {
+func newGetCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "get",
+		Short: `Display resources`,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			info, err := readInfo(cmd)
+			if err != nil {
+				return err
+			}
+			b, err := json.Marshal(info)
+			if err != nil {
+				return err
+			}
+			_, err = fmt.Fprintf(cmd.OutOrStdout(), "%s\n", b)
 			return err
-		}
-		b, err := json.Marshal(info)
-		if err != nil {
-			return err
-		}
-		if _, err := fmt.Printf("%s\n", b); err != nil {
-			return err
-		}
-		return nil
-	},
+		},
+	}
 }

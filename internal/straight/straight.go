@@ -9,10 +9,11 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 
-	"github.com/berquerant/emacs-straight-stride/pkg/emacs"
-	"github.com/berquerant/emacs-straight-stride/pkg/temp"
+	"github.com/berquerant/emacs-straight-stride/internal/emacs"
+	"github.com/berquerant/emacs-straight-stride/internal/temp"
 )
 
 type Info struct {
@@ -88,7 +89,7 @@ func (c *Client) Update(ctx context.Context, pkgs ...string) error {
 	} else {
 		xs := make([]string, len(pkgs))
 		for i, p := range pkgs {
-			xs[i] = fmt.Sprintf(`"%s"`, p)
+			xs[i] = strconv.Quote(p)
 		}
 		e = fmt.Sprintf(`(my-straight-update '(%s))`, strings.Join(xs, " "))
 	}

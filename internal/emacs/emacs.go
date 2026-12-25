@@ -3,8 +3,9 @@ package emacs
 import (
 	"context"
 	"os"
+	"slices"
 
-	"github.com/berquerant/emacs-straight-stride/pkg/execx"
+	"github.com/berquerant/emacs-straight-stride/internal/execx"
 )
 
 type Client struct {
@@ -20,9 +21,7 @@ func NewClient(bin string, args ...string) *Client {
 }
 
 func (e *Client) newCmd(ctx context.Context, args ...string) *execx.Cmd {
-	xs := e.args
-	xs = append(xs, "--batch", "--quick")
-	xs = append(xs, args...)
+	xs := slices.Concat(e.args, []string{"--batch", "--quick"}, args)
 	return execx.NewCmd(ctx, e.bin, xs...)
 }
 
@@ -35,7 +34,7 @@ func (e *Client) Run(ctx context.Context, args ...string) error {
 }
 
 func (e *Client) Exec(ctx context.Context, args ...string) error {
-	c := execx.NewCmd(ctx, e.bin, append(e.args, args...)...)
+	c := execx.NewCmd(ctx, e.bin, slices.Concat(e.args, args)...)
 	c.Env = os.Environ()
 	return c.Exec()
 }
