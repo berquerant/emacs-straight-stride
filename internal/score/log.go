@@ -3,7 +3,7 @@ package score
 import (
 	"path/filepath"
 
-	"github.com/berquerant/grinfo"
+	"github.com/berquerant/emacs-straight-stride/internal/gitinfo"
 )
 
 type Log struct {
@@ -22,7 +22,7 @@ type Log struct {
 	Score               float64 `json:"score" expr:"score"`
 }
 
-func NewLog(x *grinfo.Log) *Log {
+func NewLog(x *gitinfo.Log) *Log {
 	p := &Log{
 		URL:                 x.URL,
 		Dir:                 x.Dir,

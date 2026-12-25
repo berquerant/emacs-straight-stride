@@ -22,8 +22,8 @@ var (
 
 func NewCmd(ctx context.Context, name string, args ...string) *Cmd {
 	cmd := exec.CommandContext(ctx, name, args...)
-	slog.Debug("command", slog.String("dir", cmd.Dir), slog.Any("args", cmd.Args))
 	cmd.Dir = "."
+	slog.Debug("command", slog.String("dir", cmd.Dir), slog.Any("args", cmd.Args))
 	return &Cmd{cmd}
 }
 
@@ -36,7 +36,7 @@ func (c *Cmd) Exec() error {
 		return fmt.Errorf("%w: exec chdir %s", err, c.Dir)
 	}
 	slog.Info("Exec", slog.String("dir", c.Dir), slog.Any("args", c.Args))
-	return syscall.Exec(bin, c.Args[1:], c.Environ())
+	return syscall.Exec(bin, c.Args, c.Environ())
 }
 
 func (c *Cmd) Output() (string, error) {

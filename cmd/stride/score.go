@@ -8,15 +8,10 @@ import (
 	"math"
 	"slices"
 
-	"github.com/berquerant/emacs-straight-stride/pkg/logx"
-	"github.com/berquerant/emacs-straight-stride/pkg/score"
+	"github.com/berquerant/emacs-straight-stride/internal/logx"
+	"github.com/berquerant/emacs-straight-stride/internal/score"
 	"github.com/spf13/cobra"
 )
-
-func init() {
-	rootCmd.AddCommand(scoreCmd)
-	addScoreFlags(scoreCmd)
-}
 
 func addScoreFlags(cmd *cobra.Command) {
 	addFetchInfoFlags(cmd)
@@ -47,7 +42,7 @@ func calcScore(cmd *cobra.Command) (iter.Seq[*score.Log], error) {
 		slog.Info("CalcScore")
 		for x := range logs {
 			if err := x.Err; err != nil {
-				slog.Warn("failed to fetch grinfo log", logx.Err(err))
+				slog.Warn("failed to fetch git info log", logx.Err(err))
 				continue
 			}
 			logger := slog.With(
@@ -76,10 +71,11 @@ func calcScore(cmd *cobra.Command) (iter.Seq[*score.Log], error) {
 	}, nil
 }
 
-var scoreCmd = &cobra.Command{
-	Use:   "score",
-	Short: `Display stale score`,
-	Long: `Calculate and display the stale score for each package order by score desc.
+func newScoreCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "score",
+		Short: `Display stale score`,
+		Long: `Calculate and display the stale score for each package order by score desc.
 
 The following attributes are available for calculating the stale score (float):
 - url (string), repository url
@@ -97,44 +93,48 @@ The following attributes are available for calculating the stale score (float):
 
 Further attributes available for log filtering:
 - score (float)`,
-	RunE: func(cmd *cobra.Command, _ []string) error {
-		logs, err := calcScore(cmd)
-		if err != nil {
-			return err
-		}
-		xs := slices.Collect(logs)
-		// sort by score desc
-		slices.SortStableFunc(xs, func(a, b *score.Log) int {
-			x, y := a.Score, b.Score
-			switch {
-			case x < y:
-				return 1
-			case x > y:
-				return -1
-			default:
-				return 0
-			}
-		})
-
-		maxCount, _ := cmd.Flags().GetInt("count")
-		if maxCount < 0 {
-			maxCount = math.MaxInt
-		}
-		var count int
-		for _, x := range xs {
-			if count >= maxCount {
-				return nil
-			}
-			b, err := json.Marshal(x)
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			logs, err := calcScore(cmd)
 			if err != nil {
-				slog.Warn("failed to marshal score", logx.Err(err))
-				continue
-			}
-			if _, err := fmt.Printf("%s\n", b); err != nil {
 				return err
 			}
-			count++
-		}
-		return nil
-	},
+			xs := slices.Collect(logs)
+			// sort by score desc
+			slices.SortStableFunc(xs, func(a, b *score.Log) int {
+				x, y := a.Score, b.Score
+				switch {
+				case x < y:
+					return 1
+				case x > y:
+					return -1
+				default:
+					return 0
+				}
+			})
+
+			maxCount, _ := cmd.Flags().GetInt("count")
+			if maxCount < 0 {
+				maxCount = math.MaxInt
+			}
+			out := cmd.OutOrStdout()
+			var count int
+			for _, x := range xs {
+				if count >= maxCount {
+					return nil
+				}
+				b, err := json.Marshal(x)
+				if err != nil {
+					slog.Warn("failed to marshal score", logx.Err(err))
+					continue
+				}
+				if _, err := fmt.Fprintf(out, "%s\n", b); err != nil {
+					return err
+				}
+				count++
+			}
+			return nil
+		},
+	}
+	addScoreFlags(cmd)
+	return cmd
 }

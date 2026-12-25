@@ -3,7 +3,7 @@ package score
 import (
 	"fmt"
 
-	"github.com/berquerant/grinfo"
+	"github.com/berquerant/emacs-straight-stride/internal/gitinfo"
 	"github.com/expr-lang/expr"
 	"github.com/expr-lang/expr/vm"
 )
@@ -13,7 +13,7 @@ type Calculator struct {
 }
 
 func NewCalculator(text string) (*Calculator, error) {
-	p, err := expr.Compile(text, expr.AsFloat64())
+	p, err := expr.Compile(text, expr.Env(&Log{}), expr.AsFloat64())
 	if err != nil {
 		return nil, err
 	}
@@ -22,7 +22,7 @@ func NewCalculator(text string) (*Calculator, error) {
 	}, nil
 }
 
-func (c *Calculator) Calculate(x *grinfo.Log) (*Log, error) {
+func (c *Calculator) Calculate(x *gitinfo.Log) (*Log, error) {
 	y := NewLog(x)
 	v, err := expr.Run(c.program, y)
 	if err != nil {
