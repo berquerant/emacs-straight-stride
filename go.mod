@@ -3,7 +3,7 @@ module github.com/berquerant/emacs-straight-stride
 go 1.27.5
 
 require (
-	github.com/expr-lang/expr v1.17.8
+	github.com/expr-lang/expr v1.18.2
 	github.com/spf13/cobra v1.10.2
 	mvdan.cc/sh/v3 v3.15.0
 )
